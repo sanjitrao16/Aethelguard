@@ -1,0 +1,23 @@
+# Environment and secrets
+.env
+.aethelguard/
+keys/
+
+# Python specfic
+__pycache__/
+
+# Distribution and Build
+dist/
+build/
+
+# JS Modules
+node_modules/
+
+# Editor specfic
+.vscode/
+
+# Logs and other files
+logs/
+storage/
+workflow.txt
+static/images/*.png

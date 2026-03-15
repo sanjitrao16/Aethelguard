@@ -1,0 +1,140 @@
+{% extends "base.html" %} {% block title %}Forensic Extractor — AethelGuard{%
+endblock %} {% block content %}
+<div class="extractor-container">
+  <div class="extractor-header">
+    <div class="extractor-title-row">
+      <div>
+        <h2>Heimdall Extractor Engine</h2>
+        <p class="muted">
+          Upload a suspected leaked image and its original master PNG.
+        </p>
+      </div>
+      <a
+        href="{{ url_for('extractor.admin_logout') }}"
+        class="btn btn-ghost btn-sm"
+        >Admin Logout</a
+      >
+    </div>
+  </div>
+
+  <div class="upload-panel">
+    <div class="upload-row">
+      <div
+        class="upload-zone"
+        id="zone-leaked"
+        onclick="document.getElementById('input-leaked').click()"
+      >
+        <input type="file" id="input-leaked" accept=".png" hidden />
+        <span class="upload-icon">⬆</span>
+        <p>Suspected leaked image</p>
+        <small>PNG only</small>
+        <p class="upload-filename" id="name-leaked"></p>
+      </div>
+      <div
+        class="upload-zone"
+        id="zone-master"
+        onclick="document.getElementById('input-master').click()"
+      >
+        <input type="file" id="input-master" accept=".png" hidden />
+        <span class="upload-icon">⬆</span>
+        <p>Original master image</p>
+        <small>PNG only</small>
+        <p class="upload-filename" id="name-master"></p>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="analyze-btn" disabled>
+      Run Forensic Analysis
+    </button>
+  </div>
+
+  <div id="result-panel" class="result-panel hidden"></div>
+</div>
+
+<script>
+  const leakedInput = document.getElementById("input-leaked");
+  const masterInput = document.getElementById("input-master");
+  const analyzeBtn = document.getElementById("analyze-btn");
+  const resultPanel = document.getElementById("result-panel");
+
+  function updateBtn() {
+    analyzeBtn.disabled = !(
+      leakedInput.files.length && masterInput.files.length
+    );
+  }
+
+  leakedInput.addEventListener("change", () => {
+    document.getElementById("name-leaked").textContent =
+      leakedInput.files[0]?.name || "";
+    document
+      .getElementById("zone-leaked")
+      .classList.toggle("zone-loaded", !!leakedInput.files.length);
+    updateBtn();
+  });
+  masterInput.addEventListener("change", () => {
+    document.getElementById("name-master").textContent =
+      masterInput.files[0]?.name || "";
+    document
+      .getElementById("zone-master")
+      .classList.toggle("zone-loaded", !!masterInput.files.length);
+    updateBtn();
+  });
+
+  analyzeBtn.addEventListener("click", async () => {
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = "Analyzing...";
+    resultPanel.className = "result-panel hidden";
+
+    const fd = new FormData();
+    fd.append("leaked", leakedInput.files[0]);
+    fd.append("master", masterInput.files[0]);
+
+    try {
+      const res = await fetch("/admin/analyze", { method: "POST", body: fd });
+      const data = await res.json();
+      renderResult(data);
+    } catch (err) {
+      renderResult({
+        verdict: "ERROR",
+        message: "Network error: " + err.message,
+      });
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.textContent = "Run Forensic Analysis";
+    }
+  });
+
+  function renderResult(data) {
+    const verdictMap = {
+      AUTHENTIC: ["verdict-authentic", "✔  AUTHENTIC WATERMARK FOUND"],
+      TAMPERED: ["verdict-tampered", "✘  FORGERY OR TAMPERED DATA"],
+      NO_SIGNAL: ["verdict-unknown", "—  NO WATERMARK SIGNAL DETECTED"],
+      AUTHENTIC_UNREGISTERED: [
+        "verdict-unknown",
+        "⚠  AUTHENTIC BUT UNREGISTERED",
+      ],
+      ERROR: ["verdict-error", "✘  ANALYSIS ERROR"],
+    };
+
+    const [cls, label] = verdictMap[data.verdict] || [
+      "verdict-error",
+      "UNKNOWN",
+    ];
+    let html = `<div class="verdict ${cls}">${label}</div>`;
+
+    if (data.verdict === "AUTHENTIC") {
+      html += `
+      <table class="result-table">
+        <tr><td>Tracking ID</td><td><code>${data.tracking_id}</code></td></tr>
+        <tr><td>Issued To</td><td>${data.issued_to.username}<span class="muted"> — ${data.issued_to.email}</span></td></tr>
+        <tr><td>Asset</td><td>${data.asset.filename} <span class="muted">(ID ${data.asset.asset_id})</span></td></tr>
+        <tr><td>Issued At</td><td>${data.issued_at}</td></tr>
+      </table>`;
+    } else {
+      html += `<p class="result-detail">${data.message || ""}</p>`;
+    }
+
+    resultPanel.innerHTML = html;
+    resultPanel.className = "result-panel";
+  }
+</script>
+{% endblock %}

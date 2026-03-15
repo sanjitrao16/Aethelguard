@@ -1,0 +1,11 @@
+pycryptodome
+python-dotenv
+flask
+flask-sqlalchemy
+psycopg2-binary
+numpy
+PyWavelets
+opencv-python
+imagehash
+matplotlib
+flask-login

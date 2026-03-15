@@ -1,0 +1,52 @@
+{% extends "base.html" %} {% block title %}Dashboard — AethelGuard{% endblock %}
+{% block content %}
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <h2>Image Library</h2>
+    <p class="muted">
+      Each download is uniquely watermarked with your identity.
+    </p>
+  </div>
+
+  {% if assets %}
+  <div class="image-grid">
+    {% for asset in assets %}
+    <div class="image-card">
+      <div class="image-thumb">
+        {% if asset.display_path %}
+        <img
+          src="{{ url_for('static', filename=asset.display_path) }}"
+          alt="{{ asset.filename }}"
+          loading="lazy"
+        />
+        {% else %}
+        <div class="thumb-placeholder">No Preview</div>
+        {% endif %}
+      </div>
+      <div class="image-card-body">
+        <p class="image-name" title="{{ asset.filename }}">
+          {{ asset.filename }}
+        </p>
+        <p class="image-date muted">
+          {{ asset.upload_date.strftime('%d %b %Y') }}
+        </p>
+        <a
+          href="{{ url_for('dashboard.download', asset_id=asset.id) }}"
+          class="btn btn-primary btn-full download-btn"
+          data-filename="{{ asset.filename }}"
+        >
+          ↓ Download
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">⬡</div>
+    <p>No images available yet.</p>
+  </div>
+  {% endif %}
+</div>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

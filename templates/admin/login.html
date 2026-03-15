@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin — AethelGuard</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <main class="main-content">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% for
+      category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %} {% endwith %}
+
+      <div class="auth-container">
+        <div class="auth-card">
+          <div class="auth-header">
+            <div class="auth-logo">⬡</div>
+            <h1>AethelGuard</h1>
+            <p>Forensic Admin Access</p>
+          </div>
+          <form method="POST" action="{{ url_for('extractor.admin_login') }}">
+            <div class="form-group">
+              <label for="password">Admin Password</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                required
+                autocomplete="off"
+                placeholder="••••••••"
+              />
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">
+              Enter
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
